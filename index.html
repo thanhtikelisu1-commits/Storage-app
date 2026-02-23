@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        :root { --neon: #00ff88; --bg: #050505; --card: #121212; }
+        body { background: var(--bg); color: #fff; font-family: 'Segoe UI', sans-serif; margin: 0; padding: 20px; }
+        
+        .header { text-align: center; margin-bottom: 30px; }
+        .header h1 { color: var(--neon); font-size: 24px; text-transform: uppercase; }
+
+        .main-card { background: var(--card); border-radius: 20px; padding: 25px; border: 1px solid #222; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        
+        /* Storage Indicator */
+        .storage-stats { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 14px; }
+        .bar-bg { background: #222; height: 15px; border-radius: 10px; overflow: hidden; margin-bottom: 20px; }
+        .bar-fill { background: linear-gradient(90deg, #00ff88, #0088ff); height: 100%; width: 0%; transition: 1.5s cubic-bezier(0.1, 0.7, 1.0, 0.1); }
+
+        .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 20px; }
+        .detail-item { background: #1a1a1a; padding: 15px; border-radius: 12px; text-align: center; border: 1px solid #333; }
+        .detail-label { font-size: 11px; color: #888; text-transform: uppercase; margin-bottom: 5px; }
+        .detail-val { font-size: 18px; font-weight: bold; color: var(--neon); }
+
+        .btn { width: 100%; background: var(--neon); color: #000; border: none; padding: 15px; border-radius: 10px; font-weight: bold; margin-top: 25px; cursor: pointer; text-transform: uppercase; }
+        .btn:active { transform: scale(0.98); }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>System Storage</h1>
+        <p style="font-size:12px; color:#666;">Phone Hardware Info</p>
+    </div>
+
+    <div class="main-card">
+        <div class="storage-stats">
+            <span>အသုံးပြုမှု အခြေအနေ</span>
+            <span id="percent-text">0%</span>
+        </div>
+        <div class="bar-bg">
+            <div class="bar-fill" id="progress-bar"></div>
+        </div>
+
+        <div class="detail-grid">
+            <div class="detail-item">
+                <div class="detail-label">စုစုပေါင်း (Total)</div>
+                <div class="detail-val" id="total-gb">-- GB</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">အသုံးပြုပြီး (Used)</div>
+                <div class="detail-val" id="used-gb">-- GB</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">လွတ်လပ် (Free)</div>
+                <div class="detail-val" id="free-gb" style="color:#00ccff">-- GB</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">Status</div>
+                <div class="detail-val" id="status" style="font-size:14px">စစ်ဆေးနေဆဲ...</div>
+            </div>
+        </div>
+
+        <button class="btn" onclick="getStorageData()">Update Info</button>
+    </div>
+
+<script>
+    async function getStorageData() {
+        if (navigator.storage && navigator.storage.estimate) {
+            const estimate = await navigator.storage.estimate();
+            
+            // quota က browser က ခွင့်ပြုတဲ့ storage ပမာဏ ဖြစ်တယ်
+            // တကယ့် ဖုန်း storage အစစ်ကို ရဖို့ (Math.pow(2, Math.ceil(Math.log2(bytes)))) logic နည်းနည်းသုံးရမယ်
+            const rawTotal = estimate.quota; // Bytes
+            const rawUsed = estimate.usage;  // Bytes
+            
+            // GB ပြောင်းခြင်း
+            const totalGB = Math.round(rawTotal / (1024 * 1024 * 1024));
+            const usedGB = (rawUsed / (1024 * 1024 * 1024)).toFixed(2);
+            const freeGB = (totalGB - usedGB).toFixed(2);
+            const percent = ((usedGB / totalGB) * 100).toFixed(1);
+
+            // ဖုန်းရဲ့ Standard Storage Sizes နဲ့ ချိန်ညှိခြင်း (ဥပမာ - 64, 128, 256)
+            let hardwareTotal = totalGB;
+            if(totalGB > 0 && totalGB <= 32) hardwareTotal = 32;
+            else if(totalGB > 32 && totalGB <= 64) hardwareTotal = 64;
+            else if(totalGB > 64 && totalGB <= 128) hardwareTotal = 128;
+            else if(totalGB > 128 && totalGB <= 256) hardwareTotal = 256;
+
+            // UI ပြောင်းလဲခြင်း
+            document.getElementById('total-gb').innerText = hardwareTotal + " GB";
+            document.getElementById('used-gb').innerText = usedGB + " GB";
+            document.getElementById('free-gb').innerText = (hardwareTotal - usedGB).toFixed(2) + " GB";
+            document.getElementById('percent-text').innerText = percent + "% Full";
+            document.getElementById('progress-bar').style.width = percent + "%";
+            document.getElementById('status').innerText = percent > 90 ? "နေရာပြည့်လုနီးပြီ" : "ပုံမှန်အတိုင်းရှိသည်";
+        } else {
+            alert("သင့်ဖုန်း Browser က Hardware Storage ဖတ်ခွင့် မပေးထားပါ။");
+        }
+    }
+
+    // စဖွင့်ချိန်မှာ တစ်ခါတည်း ပြပေးမယ်
+    window.onload = getStorageData;
+</script>
+
+</body>
+</html>
